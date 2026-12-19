@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WisataPlan AKA — Perbandingan Iteratif &amp; Rekursif (Golang)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-100 text-stone-800 antialiased min-h-screen">
+  <div class="flex flex-col lg:flex-row min-h-screen">
+    <!-- Sidebar Pengaturan (Gaya Workspace Sidebar) -->
+    <aside class="w-full lg:w-80 bg-teal-950 text-teal-50 p-5 lg:p-6 shrink-0 flex flex-col gap-5 border-b lg:border-b-0 lg:border-r border-teal-900">
+      <div>
+        <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-amber-300 bg-teal-900/80 border border-teal-800 px-2.5 py-0.5 rounded-full">
+          Golang Backend
+        </span>
+        <h2 class="text-lg font-bold mt-2 tracking-tight">Pengaturan Simulasi</h2>
+        <p id="datasetBadge" class="text-xs text-teal-300 mt-1">Memuat dataset...</p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="recMode" class="block text-xs font-medium text-teal-200 mb-1.5">Varian Algoritma Rekursif</label>
+          <select id="recMode" class="w-full rounded-lg bg-teal-900 border border-teal-700 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="recursive_memo">Top-Down Memoization O(n × W)</option>
+            <option value="recursive_backtrack">Backtracking Murni O(2ⁿ)</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="inputSize" class="font-medium text-teal-200">Ukuran Input (n Destinasi)</label>
+            <span id="inputSizeVal" class="font-semibold text-amber-300">50</span>
+          </div>
+          <input id="inputSize" type="range" min="1" max="1000" value="50" step="1"
+            class="w-full accent-amber-400 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-teal-400 mt-0.5">
+            <span>1</span><span>500</span><span>1000</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="groupSize" class="font-medium text-teal-200">Jumlah Rombongan</label>
+            <span id="groupSizeVal" class="font-semibold text-amber-300">10 orang</span>
+          </div>
+          <input id="groupSize" type="range" min="1" max="50" value="10" step="1"
+            class="w-full accent-amber-400 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="budget" class="font-medium text-teal-200">Batas Anggaran Rombongan</label>
+            <span id="budgetVal" class="font-semibold text-amber-300">Rp 500.000</span>
+          </div>
+          <input id="budget" type="range" min="50000" max="5000000" value="500000" step="50000"
+            class="w-full accent-amber-400 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="trials" class="font-medium text-teal-200">Trials (Rata-rata Waktu)</label>
+            <span id="trialsVal" class="font-semibold text-amber-300">5x</span>
+          </div>
+          <input id="trials" type="range" min="1" max="30" value="5" step="1"
+            class="w-full accent-amber-400 cursor-pointer" />
+        </div>
+
+        <div class="pt-2 border-t border-teal-900 space-y-2.5">
+          <label class="flex items-center gap-2.5 text-xs text-teal-100 cursor-pointer">
+            <input id="togglePreview" type="checkbox" class="rounded accent-amber-400" />
+            <span>Preview 10 baris dataset</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs text-teal-100 cursor-pointer">
+            <input id="toggleCharts" type="checkbox" checked class="rounded accent-amber-400" />
+            <span>Tampilkan grafik &amp; tabel benchmark</span>
+          </label>
+        </div>
+
+        <div class="pt-2 border-t border-teal-900">
+          <label for="benchmarkSizes" class="block text-xs font-medium text-teal-200 mb-1">Variasi Input Benchmark (n)</label>
+          <input id="benchmarkSizes" type="text" value="1, 10, 20, 50, 100, 250, 500, 1000"
+            class="w-full rounded-lg bg-teal-900 border border-teal-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <button id="btnBenchmark" type="button"
+            class="mt-2 w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-teal-950 font-semibold text-xs transition cursor-pointer">
+            Perbarui Benchmark Multi-Input
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 p-5 lg:p-8 space-y-6 max-w-6xl">
+      <header class="border-b border-stone-200 pb-4">
+        <h1 class="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
+          WisataPlan AKA — Optimasi Paket Wisata Optimal
+        </h1>
+        <p id="headerCaption" class="text-sm text-stone-600 mt-1">
+          Membandingkan efisiensi Iteratif vs. Rekursif dengan batasan kapasitas/anggaran rombongan.
+        </p>
+      </header>
+
+      <!-- Preview 10 Baris Dataset -->
+      <section id="previewSection" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+        <h3 class="text-sm font-semibold text-stone-900 mb-3">Preview 10 Baris Pertama Dataset</h3>
+        <div class="overflow-x-auto border border-stone-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-stone-100 text-stone-700">
+              <tr>
+                <th class="px-3 py-2">ID</th>
+                <th class="px-3 py-2">Nama Destinasi</th>
+                <th class="px-3 py-2">Kota</th>
+                <th class="px-3 py-2">Kategori</th>
+                <th class="px-3 py-2 text-right">Harga Tiket</th>
+                <th class="px-3 py-2 text-right">Rating</th>
+              </tr>
+            </thead>
+            <tbody id="previewBody" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Perbandingan Side-by-Side: Iteratif vs Rekursif -->
+      <section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- Kolom Kiri: Iteratif -->
+        <div class="bg-white rounded-2xl border-t-4 border-t-teal-600 border border-stone-200 shadow-sm p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-stone-900">Iteratif (Bottom-Up DP)</h2>
+              <p id="iterComplexity" class="text-xs text-stone-500 font-mono">Kompleksitas: O(n × W)</p>
+            </div>
+            <span id="iterStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">Optimal</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 mb-4">
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80">
+              <div class="text-[11px] text-stone-500">Total Rating</div>
+              <div id="iterRating" class="text-lg font-bold text-teal-700 mt-0.5">-</div>
+            </div>
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80">
+              <div class="text-[11px] text-stone-500">Destinasi</div>
+              <div id="iterCount" class="text-lg font-bold text-stone-900 mt-0.5">-</div>
+            </div>
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80">
+              <div class="text-[11px] text-stone-500">Rata-rata Waktu</div>
+              <div id="iterTime" class="text-base font-bold text-stone-900 mt-0.5">-</div>
+            </div>
+          </div>
+
+          <div id="iterCostLine" class="text-xs text-stone-600 mb-3"></div>
+
+          <div class="overflow-x-auto border border-stone-200 rounded-xl max-h-72 overflow-y-auto flex-1">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-stone-100 text-stone-700 sticky top-0">
+                <tr>
+                  <th class="px-3 py-2">Destinasi</th>
+                  <th class="px-3 py-2">Kota</th>
+                  <th class="px-3 py-2 text-right">Biaya Rombongan</th>
+                  <th class="px-3 py-2 text-right">Rating</th>
+                </tr>
+              </thead>
+              <tbody id="iterTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Rekursif -->
+        <div class="bg-white rounded-2xl border-t-4 border-t-amber-500 border border-stone-200 shadow-sm p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 id="recTitle" class="text-base font-bold text-stone-900">Rekursif (Top-Down Memo)</h2>
+              <p id="recComplexity" class="text-xs text-stone-500 font-mono">Kompleksitas: O(n × W)</p>
+            </div>
+            <span id="recStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Optimal</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 mb-4">
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80">
+              <div class="text-[11px] text-stone-500">Total Rating</div>
+              <div id="recRating" class="text-lg font-bold text-amber-600 mt-0.5">-</div>
+            </div>
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80">
+              <div class="text-[11px] text-stone-500">Destinasi</div>
+              <div id="recCount" class="text-lg font-bold text-stone-900 mt-0.5">-</div>
+            </div>
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80">
+              <div class="text-[11px] text-stone-500">Rata-rata Waktu</div>
+              <div id="recTime" class="text-base font-bold text-stone-900 mt-0.5">-</div>
+            </div>
+          </div>
+
+          <div id="recCostLine" class="text-xs text-stone-600 mb-3"></div>
+          <div id="recNote" class="hidden mb-3 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-3 py-2"></div>
+
+          <div class="overflow-x-auto border border-stone-200 rounded-xl max-h-72 overflow-y-auto flex-1">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-stone-100 text-stone-700 sticky top-0">
+                <tr>
+                  <th class="px-3 py-2">Destinasi</th>
+                  <th class="px-3 py-2">Kota</th>
+                  <th class="px-3 py-2 text-right">Biaya Rombongan</th>
+                  <th class="px-3 py-2 text-right">Rating</th>
+                </tr>
+              </thead>
+              <tbody id="recTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Kartu Ringkasan Perbandingan -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4">
+          <div class="text-xs text-stone-500">Algoritma Lebih Cepat</div>
+          <div id="metricFaster" class="text-xl font-bold text-stone-900 mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4">
+          <div class="text-xs text-stone-500">Konsistensi Hasil Rating</div>
+          <div id="metricConsistency" class="text-xl font-bold text-teal-700 mt-1">-</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4">
+          <div class="text-xs text-stone-500">Selisih Waktu Eksekusi</div>
+          <div id="metricDiff" class="text-xl font-bold text-amber-600 mt-1">-</div>
+        </div>
+      </section>
+
+      <!-- Visualisasi Grafik & Tabel Perbandingan Multi-Input -->
+      <section id="chartsSection" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+            <h3 class="text-sm font-semibold text-stone-900 mb-1">Perbandingan Waktu Saat Ini</h3>
+            <p class="text-xs text-stone-500 mb-3">Rata-rata waktu eksekusi pada n terpilih (µs)</p>
+            <div class="relative h-64">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+            <h3 class="text-sm font-semibold text-stone-900 mb-1">Grafik Running Time Multi-Input</h3>
+            <p class="text-xs text-stone-500 mb-3">Pertumbuhan waktu eksekusi (µs) terhadap ukuran input (n)</p>
+            <div class="relative h-64">
+              <canvas id="lineChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+          <h3 class="text-sm font-semibold text-stone-900 mb-1">Tabel Perbandingan Running Time</h3>
+          <p class="text-xs text-stone-500 mb-3">Pengukuran rata-rata waktu eksekusi iteratif vs rekursif pada berbagai ukuran masukan</p>
+          <div class="overflow-x-auto border border-stone-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-stone-100 text-stone-700">
+                <tr>
+                  <th class="px-3 py-2.5">Ukuran Input (n)</th>
+                  <th class="px-3 py-2.5 text-right">Iteratif (µs)</th>
+                  <th class="px-3 py-2.5 text-right">Rekursif (µs)</th>
+                  <th class="px-3 py-2.5 text-right">Rasio (Rekursif / Iteratif)</th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkTableBody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const fmtRp = (v) => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
+    let barChartObj = null;
+    let lineChartObj = null;
+    let cachedDestinations = [];
+
+    function syncLabels() {
+      const n = document.getElementById('inputSize').value;
+      const g = document.getElementById('groupSize').value;
+      const b = document.getElementById('budget').value;
+      const t = document.getElementById('trials').value;
+      document.getElementById('inputSizeVal').textContent = n;
+      document.getElementById('groupSizeVal').textContent = `${g} orang`;
+      document.getElementById('budgetVal').textContent = fmtRp(b);
+      document.getElementById('trialsVal').textContent = `${t}x`;
+      document.getElementById('headerCaption').textContent =
+        `Input: ${n} destinasi • Rombongan: ${g} orang • Anggaran: ${fmtRp(b)} • Trials: ${t}x`;
+    }
+
+    async function loadDataset() {
+      try {
+        const res = await fetch('/api/destinations');
+        const data = await res.json();
+        cachedDestinations = data.destinations || [];
+        document.getElementById('datasetBadge').textContent = `Sumber: ${data.source}`;
+        renderPreview();
+      } catch (e) {
+        document.getElementById('datasetBadge').textContent = 'Gagal memuat dataset';
+      }
+    }
+
+    function renderPreview() {
+      const show = document.getElementById('togglePreview').checked;
+      const sec = document.getElementById('previewSection');
+      if (!show) {
+        sec.classList.add('hidden');
+        return;
+      }
+      sec.classList.remove('hidden');
+      const rows = cachedDestinations.slice(0, 10);
+      document.getElementById('previewBody').innerHTML = rows.map((d) => `
+        <tr class="hover:bg-stone-50">
+          <td class="px-3 py-2 text-stone-500">${d.id}</td>
+          <td class="px-3 py-2 font-medium text-stone-900">${d.name}</td>
+          <td class="px-3 py-2 text-stone-600">${d.city}</td>
+          <td class="px-3 py-2 text-stone-600">${d.category}</td>
+          <td class="px-3 py-2 text-right">${fmtRp(d.price)}</td>
+          <td class="px-3 py-2 text-right font-semibold text-teal-700">${d.rating.toFixed(1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function runOptimize() {
+      syncLabels();
+      const payload = {
+        algorithm: 'both',
+        input_size: parseInt(document.getElementById('inputSize').value, 10),
+        group_size: parseInt(document.getElementById('groupSize').value, 10),
+        budget: parseInt(document.getElementById('budget').value, 10),
+        trials: parseInt(document.getElementById('trials').value, 10),
+        recursive_mode: document.getElementById('recMode').value,
+      };
+
+      const res = await fetch('/api/optimize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      const iter = data.results[0];
+      const rec = data.results[1];
+
+      // Isi Kolom Iteratif
+      document.getElementById('iterComplexity').textContent = `Kompleksitas: ${iter.complexity}`;
+      document.getElementById('iterRating').textContent = iter.total_rating.toFixed(1);
+      document.getElementById('iterCount').textContent = (iter.selected_items || []).length;
+      document.getElementById('iterTime').textContent = `${iter.duration_us.toFixed(2)} µs`;
+      document.getElementById('iterCostLine').textContent = `Total biaya rombongan: ${fmtRp(iter.total_cost)} dari batas ${fmtRp(data.budget)}`;
+      document.getElementById('iterTableBody').innerHTML = (iter.selected_items || []).map((d) => `
+        <tr class="hover:bg-stone-50">
+          <td class="px-3 py-2 font-medium text-stone-900">${d.name}</td>
+          <td class="px-3 py-2 text-stone-600">${d.city}</td>
+          <td class="px-3 py-2 text-right">${fmtRp(d.price * data.group_size)}</td>
+          <td class="px-3 py-2 text-right font-semibold text-teal-700">${d.rating.toFixed(1)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="px-3 py-4 text-center text-stone-400">Tidak ada destinasi muat di anggaran.</td></tr>';
+
+      // Isi Kolom Rekursif
+      document.getElementById('recTitle').textContent = rec.algorithm;
+      document.getElementById('recComplexity').textContent = `Kompleksitas: ${rec.complexity}`;
+      const recNote = document.getElementById('recNote');
+      if (rec.note) {
+        recNote.textContent = rec.note;
+        recNote.classList.remove('hidden');
+        document.getElementById('recRating').textContent = '-';
+        document.getElementById('recCount').textContent = '-';
+        document.getElementById('recTime').textContent = 'Dilewati';
+        document.getElementById('recCostLine').textContent = '';
+        document.getElementById('recTableBody').innerHTML = '';
+        document.getElementById('recStatusBadge').textContent = 'Dilewati';
+      } else {
+        recNote.classList.add('hidden');
+        document.getElementById('recStatusBadge').textContent = 'Optimal';
+        document.getElementById('recRating').textContent = rec.total_rating.toFixed(1);
+        document.getElementById('recCount').textContent = (rec.selected_items || []).length;
+        document.getElementById('recTime').textContent = `${rec.duration_us.toFixed(2)} µs`;
+        document.getElementById('recCostLine').textContent = `Total biaya rombongan: ${fmtRp(rec.total_cost)} dari batas ${fmtRp(data.budget)}`;
+        document.getElementById('recTableBody').innerHTML = (rec.selected_items || []).map((d) => `
+          <tr class="hover:bg-stone-50">
+            <td class="px-3 py-2 font-medium text-stone-900">${d.name}</td>
+            <td class="px-3 py-2 text-stone-600">${d.city}</td>
+            <td class="px-3 py-2 text-right">${fmtRp(d.price * data.group_size)}</td>
+            <td class="px-3 py-2 text-right font-semibold text-amber-600">${d.rating.toFixed(1)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" class="px-3 py-4 text-center text-stone-400">Tidak ada destinasi muat di anggaran.</td></tr>';
+      }
+
+      // 3 Metrik Pembanding
+      if (rec.note) {
+        document.getElementById('metricFaster').textContent = 'Iteratif';
+        document.getElementById('metricConsistency').textContent = 'Rekursif Dilewati';
+        document.getElementById('metricDiff').textContent = '-';
+      } else {
+        const faster = iter.duration_us < rec.duration_us ? 'Iteratif' : (rec.duration_us < iter.duration_us ? 'Rekursif' : 'Seimbang');
+        const same = Math.abs(iter.total_rating - rec.total_rating) < 0.01 ? 'SAMA (Optimal)' : 'BEDA';
+        document.getElementById('metricFaster').textContent = faster;
+        document.getElementById('metricConsistency').textContent = same;
+        document.getElementById('metricDiff').textContent = `${Math.abs(iter.duration_us - rec.duration_us).toFixed(2)} µs`;
+      }
+
+      renderBarChart(iter.duration_us, rec.note ? 0 : rec.duration_us);
+    }
+
+    function renderBarChart(iterUs, recUs) {
+      const ctx = document.getElementById('barChart').getContext('2d');
+      if (barChartObj) barChartObj.destroy();
+      barChartObj = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Iteratif', 'Rekursif'],
+          datasets: [{
+            label: 'Waktu Rata-rata (µs)',
+            data: [iterUs, recUs],
+            backgroundColor: ['#0d9488', '#f59e0b'],
+            borderRadius: 8,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: 'Waktu (µs)' } } },
+        },
+      });
+    }
+
+    async function runBenchmark() {
+      const sizes = document.getElementById('benchmarkSizes').value
+        .split(',').map((s) => parseInt(s.trim(), 10)).filter((n) => !isNaN(n) && n > 0);
+      if (sizes.length === 0) return;
+
+      const res = await fetch('/api/benchmark', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sizes,
+          group_size: parseInt(document.getElementById('groupSize').value, 10),
+          budget: parseInt(document.getElementById('budget').value, 10),
+          trials: parseInt(document.getElementById('trials').value, 10),
+          recursive_mode: document.getElementById('recMode').value,
+        }),
+      });
+      const data = await res.json();
+      const points = data.points || [];
+
+      document.getElementById('benchmarkTableBody').innerHTML = points.map((p) => {
+        const recText = p.recursive_skipped ? 'Dilewati (n>25)' : p.recursive_us.toFixed(2);
+        const ratio = (!p.recursive_skipped && p.iterative_us > 0) ? (p.recursive_us / p.iterative_us).toFixed(2) + 'x' : '-';
+        return `
+          <tr class="hover:bg-stone-50">
+            <td class="px-3 py-2 font-medium text-stone-900">${p.input_size.toLocaleString('id-ID')}</td>
+            <td class="px-3 py-2 text-right font-mono text-teal-700">${p.iterative_us.toFixed(2)}</td>
+            <td class="px-3 py-2 text-right font-mono text-amber-700">${recText}</td>
+            <td class="px-3 py-2 text-right text-stone-600">${ratio}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const ctx = document.getElementById('lineChart').getContext('2d');
+      if (lineChartObj) lineChartObj.destroy();
+      lineChartObj = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: points.map((p) => p.input_size),
+          datasets: [
+            {
+              label: 'Iteratif (µs)',
+              data: points.map((p) => p.iterative_us),
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13, 148, 136, 0.12)',
+              borderWidth: 2.5,
+              tension: 0.25,
+              fill: true,
+            },
+            {
+              label: 'Rekursif (µs)',
+              data: points.map((p) => p.recursive_skipped ? null : p.recursive_us),
+              borderColor: '#d97706',
+              backgroundColor: 'rgba(217, 119, 6, 0.12)',
+              borderWidth: 2.5,
+              tension: 0.25,
+              fill: true,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: { title: { display: true, text: 'Ukuran Input (n)' } },
+            y: { beginAtZero: true, title: { display: true, text: 'Waktu (µs)' } },
+          },
+        },
+      });
+    }
+
+    ['inputSize', 'groupSize', 'budget', 'trials', 'recMode'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        runOptimize();
+      });
+    });
+    document.getElementById('togglePreview').addEventListener('change', renderPreview);
+    document.getElementById('toggleCharts').addEventListener('change', (e) => {
+      document.getElementById('chartsSection').classList.toggle('hidden', !e.target.checked);
+    });
+    document.getElementById('btnBenchmark').addEventListener('click', runBenchmark);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDataset();
+      runOptimize();
+      runBenchmark();
+    });
+  </script>
+</body>
+</html>
