@@ -2,19 +2,6 @@
 
 Aplikasi web berbasis **Golang** untuk membandingkan efisiensi algoritma **Iteratif** dan **Rekursif** dalam menentukan paket wisata optimal dengan batasan kapasitas/anggaran rombongan berdasarkan *Indonesia Tourism Destination Dataset* (Kaggle).
 
-## Cara Menjalankan
-
-1. Pastikan Go (versi 1.21 atau lebih baru) sudah terpasang.
-2. *(Opsional)* Unduh dataset `tourism_with_id.csv` dari Kaggle (`aprabowo/indonesia-tourism-destination`) dan letakkan di folder yang sama dengan `main.go`. Jika file CSV tidak ada, aplikasi otomatis menggunakan data sampel destinasi asli dari dataset tersebut.
-3. Jalankan server:
-   ```bash
-   go run .
-   ```
-4. Buka browser dan akses:
-   ```
-   http://localhost:8080
-   ```
-
 ## Algoritma yang Diimplementasikan
 
 - **Iteratif (Bottom-Up Dynamic Programming):** Mengisi tabel DP secara berurutan dari submasalah terkecil. Kompleksitas waktu $O(n \cdot W)$.
